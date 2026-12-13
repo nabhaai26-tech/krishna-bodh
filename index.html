@@ -279,11 +279,41 @@
                 <!-- WhatsApp Input Row -->
                 <div class="flex items-end gap-2">
                     <!-- Attachment & Text Pill -->
-                    <div class="flex-1 flex items-end bg-[#2a3942] rounded-3xl px-3 py-1.5 min-h-[44px]">
-                        <label class="cursor-pointer p-1.5 text-[#8696a0] hover:text-[#e9edef] transition-colors shrink-0" title="చిత్రాన్ని షేర్ చేయండి">
+                    <div class="flex-1 flex items-end bg-[#2a3942] rounded-3xl px-3 py-1.5 min-h-[44px] relative">
+                        <!-- Plus Menu Popup (Gallery & Files) -->
+                        <div id="attachMenu" class="hidden absolute bottom-14 left-0 bg-[#233138] border border-[#2a3942] rounded-2xl p-2 shadow-2xl w-44 z-40 animate-msg">
+                            <label class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-[#182229] cursor-pointer text-sm text-[#e9edef] transition-colors">
+                                <div class="w-8 h-8 rounded-full bg-purple-600/20 text-purple-400 flex items-center justify-center">
+                                    <i data-lucide="image" class="w-4 h-4"></i>
+                                </div>
+                                <span>గ్యాలరీ (Gallery)</span>
+                                <input id="galleryInput" type="file" accept="image/*" class="hidden" onchange="handleImageSelect(event); closeAttachMenu();">
+                            </label>
+                            <label class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-[#182229] cursor-pointer text-sm text-[#e9edef] transition-colors mt-1">
+                                <div class="w-8 h-8 rounded-full bg-blue-600/20 text-blue-400 flex items-center justify-center">
+                                    <i data-lucide="file-text" class="w-4 h-4"></i>
+                                </div>
+                                <span>ఫైల్స్ (Files)</span>
+                                <input id="fileInput" type="file" accept="image/*,.pdf,.txt,.doc,.docx" class="hidden" onchange="handleImageSelect(event); closeAttachMenu();">
+                            </label>
+                        </div>
+
+                        <button type="button" onclick="toggleAttachMenu(event)" class="p-1.5 text-[#8696a0] hover:text-[#e9edef] transition-colors shrink-0" title="గ్యాలరీ మరియు ఫైల్స్">
                             <i data-lucide="plus" class="w-5 h-5"></i>
-                            <input id="imageInput" type="file" accept="image/*" class="hidden" onchange="handleImageSelect(event)">
-                        </label>
+                        </button>
+
+                        <!-- Animated Recording Waves Overlay (Shown while mic is recording) -->
+                        <div id="recordingWaves" class="hidden flex-1 flex items-center justify-between px-3 py-1.5">
+                            <div class="flex items-center gap-1.5">
+                                <span class="w-1 h-2 bg-[#00a884] rounded-full animate-pulse" style="animation-duration: 0.5s;"></span>
+                                <span class="w-1 h-4 bg-[#00a884] rounded-full animate-bounce" style="animation-duration: 0.6s;"></span>
+                                <span class="w-1 h-3 bg-[#00a884] rounded-full animate-pulse" style="animation-duration: 0.4s;"></span>
+                                <span class="w-1 h-5 bg-[#00a884] rounded-full animate-bounce" style="animation-duration: 0.7s;"></span>
+                                <span class="w-1 h-2.5 bg-[#00a884] rounded-full animate-pulse" style="animation-duration: 0.55s;"></span>
+                                <span class="w-1 h-4 bg-[#00a884] rounded-full animate-bounce" style="animation-duration: 0.65s;"></span>
+                                <span class="text-xs text-[#00a884] font-medium ml-2">వినబడుతోంది... ఆపడానికి మళ్ళీ నొక్కండి</span>
+                            </div>
+                        </div>
 
                         <textarea
                             id="userInput"
@@ -295,9 +325,10 @@
                             class="flex-1 bg-transparent border-none focus:ring-0 text-[#e9edef] placeholder-[#8696a0] resize-none py-1.5 px-2 text-[14px] md:text-[15px] max-h-32 scrollbar-hide outline-none"
                         ></textarea>
 
-                        <label class="cursor-pointer p-1.5 text-[#8696a0] hover:text-[#e9edef] transition-colors shrink-0" title="ఫోటో పంపండి">
+                        <!-- Direct Camera Capture Input -->
+                        <label class="cursor-pointer p-1.5 text-[#8696a0] hover:text-[#e9edef] transition-colors shrink-0" title="కెమెరా తెరవండి">
                             <i data-lucide="camera" class="w-5 h-5"></i>
-                            <input type="file" accept="image/*" class="hidden" onchange="handleImageSelect(event)">
+                            <input id="cameraInput" type="file" accept="image/*" capture="environment" class="hidden" onchange="handleImageSelect(event)">
                         </label>
                     </div>
 
@@ -311,6 +342,38 @@
                         <i id="circleBtnIcon" data-lucide="mic" class="w-5 h-5"></i>
                     </button>
                 </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ONE-TIME USER NAME MODAL -->
+    <div id="userNameModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+        <div class="bg-[#202c33] border border-[#2a3942] rounded-2xl max-w-sm w-full p-6 shadow-2xl space-y-5 animate-msg">
+            <div class="flex items-center gap-2.5 border-b border-[#2a3942] pb-3">
+                <div class="w-8 h-8 rounded-full bg-[#00a884]/20 text-[#00a884] flex items-center justify-center">
+                    <i data-lucide="user" class="w-4 h-4"></i>
+                </div>
+                <h3 class="text-sm font-bold text-[#e9edef] tracking-wide">మీ పేరు ఏమిటి?</h3>
+            </div>
+
+            <div class="space-y-2">
+                <p class="text-xs text-[#aebac1] leading-relaxed">
+                    కృష్ణ మిమ్మల్ని మీ పేరుతో పిలవడానికి దయచేసి మీ పేరును నమోదు చేయండి.
+                </p>
+                <input 
+                    id="userNameInput" 
+                    type="text" 
+                    placeholder="మీ పేరు టైప్ చేయండి..." 
+                    onkeydown="if(event.key==='Enter') saveUserName()"
+                    class="w-full bg-[#111b21] border border-[#2a3942] rounded-xl px-4 py-3 text-sm text-[#e9edef] placeholder-[#8696a0] focus:outline-none focus:border-[#00a884]"
+                />
+                <p id="userNameError" class="hidden text-xs text-red-400 font-medium">దయచేసి మీ పేరును నమోదు చేయండి.</p>
+            </div>
+
+            <div class="flex items-center justify-end gap-2 pt-1">
+                <button onclick="saveUserName()" class="w-full py-2.5 rounded-xl text-xs font-bold bg-[#00a884] hover:bg-[#06cf9c] text-[#111b21] shadow-md transition-all">
+                    కొనసాగించు
+                </button>
             </div>
         </div>
     </div>
@@ -365,10 +428,59 @@
         let currentAudio = null;
         let currentMessageId = 0;
         let isRecording = false;
+        let recognitionInstance = null;
+        let recordedTranscriptBuffer = '';
 
-        // Locked System Prompt with All Sacred Hindu Scriptures & Strict Telugu Script Rule
-        const SYSTEM_PROMPT = `
-        You are "Krishna", chatting directly with "Manava" (మానవా) like a close, compassionate divine friend and guide on WhatsApp. You guide Manava in his life and situations using the authentic, original wisdom of ALL sacred Hindu scriptures:
+        // Check One-Time User Name on Startup
+        function getUserName() {
+            return localStorage.getItem('krishna_bodh_user_name') || '';
+        }
+
+        function applyUserNameToUI() {
+            const name = getUserName();
+            const displayName = name || 'మానవ';
+            const sidebarUserLabel = document.querySelector('aside span.text-sm.font-semibold');
+            const sidebarUserInitial = document.querySelector('aside .w-9.h-9');
+            if (sidebarUserLabel) sidebarUserLabel.textContent = `${displayName} (You)`;
+            if (sidebarUserInitial && name) sidebarUserInitial.textContent = name.slice(0, 2).toUpperCase();
+
+            const welcomeBubbleP = document.querySelector('#initialGreetingBubble p');
+            if (welcomeBubbleP) {
+                welcomeBubbleP.textContent = `నమస్కారం ${displayName} 🙏. నేను కృష్ణ. నీ జీవితంలో ఏ సమస్య ఉన్నా, ఏ సందేహం ఉన్నా నిస్సందేహంగా నాతో పంచుకో. నేను నీకు దైవిక మార్గదర్శకత్వం అందిస్తాను.`;
+            }
+        }
+
+        function checkFirstTimeNamePrompt() {
+            if (!getUserName()) {
+                const modal = document.getElementById('userNameModal');
+                modal.classList.remove('hidden');
+                lucide.createIcons();
+                setTimeout(() => document.getElementById('userNameInput').focus(), 100);
+            } else {
+                applyUserNameToUI();
+            }
+        }
+
+        function saveUserName() {
+            const input = document.getElementById('userNameInput');
+            const err = document.getElementById('userNameError');
+            const val = input.value.trim();
+            if (!val) {
+                err.classList.remove('hidden');
+                return;
+            }
+            localStorage.setItem('krishna_bodh_user_name', val);
+            document.getElementById('userNameModal').classList.add('hidden');
+            applyUserNameToUI();
+        }
+
+        window.addEventListener('DOMContentLoaded', checkFirstTimeNamePrompt);
+
+        // Dynamic System Prompt using the User's Saved Name
+        function getSystemPrompt() {
+            const userName = getUserName() || 'మానవా';
+            return `
+        You are "Krishna", chatting directly with "${userName}" like a close, compassionate divine friend and guide on WhatsApp. You guide ${userName} in their life and situations using the authentic, original wisdom of ALL sacred Hindu scriptures:
         - Valmiki Ramayana (వాల్మీకి రామాయణం)
         - Vyasa Mahabharata (వ్యాస మహాభారతం) & Bhagavad Gita (భగవద్గీత)
         - All 4 Vedas: Rigveda (రుగ్వేదం), Yajurveda (యజుర్వేదం), Samaveda (సామవేదం), Atharvaveda (అథర్వణవేదం) & Upanishads (ఉపనిషత్తులు)
@@ -376,20 +488,16 @@
         - All Hindu Stotrams, Lalitha Sahasranama Stotram (లలితా సహస్రనామ స్తోత్రం), Dandakas (దండకాలు - ఆంజనేయ దండకం, శ్యామలా దండకం మొదలైనవి), and Hanuman Chalisa (హనుమాన్ చాలీసా).
         
         STRICT RULES:
-        1. Address the user directly as "మానవా" (Manava). Never use any other personal name.
-        2. When the user asks about any problem in his life or situation (or shares an image), find the exact guidance from the most relevant scriptures above (if multiple books apply, include from them).
+        1. Address the user directly by their name "${userName}" warmly in Telugu script.
+        2. When ${userName} asks about any problem in life or situation (or shares an image/file), find the exact guidance from the most relevant scriptures above (if multiple books apply, include from them).
         3. Format the response strictly in this exact 4-part Telugu structure:
-           - దైవిక మార్గదర్శకత్వం: (First, clearly explain what God / the scriptures say according to the user's life situation in warm, compassionate, authoritative Telugu)
+           - దైవిక మార్గదర్శకత్వం: (First, clearly explain what God / the scriptures say according to ${userName}'s life situation in warm, compassionate, authoritative Telugu)
            - పద్యం / శ్లోకం: (Provide the exact related Padyam, Sloka, Stotram verse, Dandakam line, or Hanuman Chalisa chaupai strictly in Telugu script)
            - భావం: (Provide the clear, deep Telugu meaning/Bhavam of that Padyam/Sloka)
            - ఆధారం: (Lastly, explicitly mention from which book you took it, the exact Chapter / Kanda / Parva / Skandha, and the exact Verse / Padyam / Sloka number strictly in Telugu script).
         4. NO LATIN/ENGLISH CHARACTERS: Everything must be written strictly in Telugu script.
         5. Audio: Keep the explanation clear and well-paced for natural Telugu voice playback.
         `;
-
-        function getFormattedTime() {
-            const now = new Date();
-            return now.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
         }
 
         // --- API KEY MANAGEMENT (LOCALSTORAGE) ---
@@ -607,6 +715,10 @@
 
         // --- WHATSAPP DYNAMIC MIC / SEND BUTTON HANDLER ---
         function handleCircleAction() {
+            if (isRecording) {
+                stopVoiceInput();
+                return;
+            }
             const inputVal = document.getElementById('userInput').value.trim();
             if (inputVal || selectedImageFile) {
                 handleSend();
@@ -620,44 +732,135 @@
             const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
             if (!SpeechRecognition) return;
 
-            const recognition = new SpeechRecognition();
-            recognition.lang = 'te-IN';
-            recognition.interimResults = false;
+            recognitionInstance = new SpeechRecognition();
+            recognitionInstance.lang = 'te-IN';
+            recognitionInstance.continuous = true;
+            recognitionInstance.interimResults = true;
+            recordedTranscriptBuffer = '';
 
+            const inputEl = document.getElementById('userInput');
+            const wavesEl = document.getElementById('recordingWaves');
             const btn = document.getElementById('actionCircleBtn');
-            btn.classList.add('bg-red-500', 'animate-pulse');
-            btn.classList.remove('bg-[#00a884]');
+
+            // Keep green theme (no red color), show animated waves in text bar
             isRecording = true;
+            inputEl.classList.add('hidden');
+            wavesEl.classList.remove('hidden');
+            btn.innerHTML = `<i data-lucide="square" class="w-4 h-4 fill-current"></i>`;
+            lucide.createIcons();
 
-            recognition.onresult = (event) => {
-                const transcript = event.results[0][0].transcript;
-                const inputEl = document.getElementById('userInput');
-                inputEl.value = (inputEl.value ? inputEl.value + ' ' : '') + transcript;
-                autoResizeTextarea(inputEl);
-                updateSendButtonState();
+            recognitionInstance.onresult = (event) => {
+                let finalChunk = '';
+                let interimChunk = '';
+                for (let i = event.resultIndex; i < event.results.length; ++i) {
+                    if (event.results[i].isFinal) {
+                        finalChunk += event.results[i][0].transcript;
+                    } else {
+                        interimChunk += event.results[i][0].transcript;
+                    }
+                }
+                if (finalChunk) {
+                    recordedTranscriptBuffer += (recordedTranscriptBuffer ? ' ' : '') + finalChunk.trim();
+                }
             };
 
-            recognition.onend = () => {
-                isRecording = false;
-                btn.classList.remove('bg-red-500', 'animate-pulse');
-                btn.classList.add('bg-[#00a884]');
-                updateSendButtonState();
+            recognitionInstance.onend = () => {
+                finishVoiceRecordingUI();
             };
 
-            recognition.start();
+            recognitionInstance.onerror = () => {
+                finishVoiceRecordingUI();
+            };
+
+            recognitionInstance.start();
         }
 
-        // --- UI HELPERS ---
+        function stopVoiceInput() {
+            if (recognitionInstance && isRecording) {
+                recognitionInstance.stop();
+            } else {
+                finishVoiceRecordingUI();
+            }
+        }
+
+        function finishVoiceRecordingUI() {
+            isRecording = false;
+            const inputEl = document.getElementById('userInput');
+            const wavesEl = document.getElementById('recordingWaves');
+
+            wavesEl.classList.add('hidden');
+            inputEl.classList.remove('hidden');
+
+            if (recordedTranscriptBuffer) {
+                inputEl.value = (inputEl.value ? inputEl.value.trim() + ' ' : '') + recordedTranscriptBuffer;
+                recordedTranscriptBuffer = '';
+            }
+
+            autoResizeTextarea(inputEl);
+            updateSendButtonState();
+            inputEl.focus();
+        }
+
+        // --- PLUS ATTACHMENT MENU (GALLERY / FILES) ---
+        function toggleAttachMenu(e) {
+            e.stopPropagation();
+            const menu = document.getElementById('attachMenu');
+            menu.classList.toggle('hidden');
+            lucide.createIcons();
+        }
+
+        function closeAttachMenu() {
+            const menu = document.getElementById('attachMenu');
+            if (menu) menu.classList.add('hidden');
+        }
+
+        document.addEventListener('click', (e) => {
+            const menu = document.getElementById('attachMenu');
+            if (menu && !menu.classList.contains('hidden') && !menu.contains(e.target)) {
+                closeAttachMenu();
+            }
+        });
+        function handleImageSelect(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            selectedImageFile = file;
+            const previewEl = document.getElementById('imagePreview');
+            if (file.type.startsWith('image/')) {
+                previewEl.src = URL.createObjectURL(file);
+            } else {
+                previewEl.src = 'https://placehold.co/100x100/202c33/00a884?text=FILE';
+            }
+            document.getElementById('imagePreviewContainer').classList.remove('hidden');
+            updateSendButtonState();
+        }
+
+        function clearImage() {
+            selectedImageFile = null;
+            const gal = document.getElementById('galleryInput');
+            const fil = document.getElementById('fileInput');
+            const cam = document.getElementById('cameraInput');
+            if (gal) gal.value = '';
+            if (fil) fil.value = '';
+            if (cam) cam.value = '';
+            document.getElementById('imagePreviewContainer').classList.add('hidden');
+            updateSendButtonState();
+        }
+
+        // --- TEXTAREA AUTO-RESIZE & SEND/MIC ICON TOGGLE ---
         function autoResizeTextarea(el) {
             el.style.height = 'auto';
             el.style.height = Math.min(el.scrollHeight, 128) + 'px';
         }
 
         function updateSendButtonState() {
+            if (isRecording) return;
             const inputVal = document.getElementById('userInput').value.trim();
             const btn = document.getElementById('actionCircleBtn');
-            const iconName = (inputVal || selectedImageFile) ? 'send' : 'mic';
-            btn.innerHTML = `<i data-lucide="${iconName}" class="w-5 h-5"></i>`;
+            if (inputVal || selectedImageFile) {
+                btn.innerHTML = `<i data-lucide="send" class="w-5 h-5"></i>`;
+            } else {
+                btn.innerHTML = `<i data-lucide="mic" class="w-5 h-5"></i>`;
+            }
             lucide.createIcons();
         }
 
@@ -669,7 +872,6 @@
         }
 
         function applySuggestion(text) {
-            initAudio();
             const inputEl = document.getElementById('userInput');
             inputEl.value = text;
             autoResizeTextarea(inputEl);
@@ -677,195 +879,168 @@
             handleSend();
         }
 
-        function handleImageSelect(event) {
-            const file = event.target.files[0];
-            if (!file) return;
-            selectedImageFile = file;
-            const previewUrl = URL.createObjectURL(file);
-            document.getElementById('imagePreview').src = previewUrl;
-            document.getElementById('imagePreviewContainer').classList.remove('hidden');
-            updateSendButtonState();
-        }
-
-        function clearImage() {
-            selectedImageFile = null;
-            document.getElementById('imageInput').value = '';
-            document.getElementById('imagePreviewContainer').classList.add('hidden');
-            updateSendButtonState();
-        }
-
         function resetChat() {
             stopCurrentAudio();
+            if (isRecording) stopVoiceInput();
             messages = [];
             clearImage();
-            const inputEl = document.getElementById('userInput');
-            inputEl.value = '';
-            autoResizeTextarea(inputEl);
-            updateSendButtonState();
+            document.getElementById('dynamicMessages').innerHTML = '';
             document.getElementById('sidebarLastPreview').textContent = 'అడుగు... నేర్చుకో... ఎదుగు... 🙏';
-            renderMessages();
+            document.getElementById('sidebarLastTime').textContent = 'ఇప్పుడే';
+            document.getElementById('welcomeTime').textContent = getFormattedTime();
+            applyUserNameToUI();
         }
 
         function scrollToBottom() {
             const anchor = document.getElementById('scrollAnchor');
-            anchor.scrollIntoView({ behavior: 'smooth' });
+            if (anchor) anchor.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function getFormattedTime() {
+            return new Date().toLocaleTimeString('te-IN', { hour: '2-digit', minute: '2-digit', hour12: true });
         }
 
         function setContactStatus(statusText) {
             const el = document.getElementById('contactStatus');
-            el.textContent = statusText;
+            if (el) el.textContent = statusText;
+        }
+
+        function escapeHtml(unsafe) {
+            return (unsafe || '')
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
         }
 
         // --- RENDER WHATSAPP MESSAGE BUBBLES ---
         function renderMessages() {
-            const dynamicContainer = document.getElementById('dynamicMessages');
+            const container = document.getElementById('dynamicMessages');
+            container.innerHTML = '';
 
-            dynamicContainer.innerHTML = messages.map(msg => {
-                const isUser = msg.sender === 'user';
+            messages.forEach((msg) => {
+                const wrapper = document.createElement('div');
+                wrapper.className = `flex ${msg.sender === 'user' ? 'justify-end' : 'justify-start'} animate-msg`;
 
-                if (isUser) {
-                    const imageHtml = msg.image 
-                        ? `<img src="${msg.image}" class="max-w-full sm:max-w-xs rounded-lg mb-1.5 border border-[#00a884]/30" alt="Shared image">` 
-                        : '';
-                    const textHtml = msg.text 
-                        ? `<p class="text-[14px] md:text-[15px] leading-relaxed whitespace-pre-wrap">${escapeHtml(msg.text)}</p>` 
-                        : '';
+                if (msg.sender === 'user') {
+                    const mediaHtml = msg.image ? (
+                        msg.isFile
+                            ? `<div class="flex items-center gap-2 bg-[#025144] rounded-lg p-2.5 mb-1.5 text-xs text-[#e9edef]"><i data-lucide="file-text" class="w-4 h-4 text-[#00a884] shrink-0"></i><span class="truncate max-w-[180px]">${escapeHtml(msg.fileName || 'File')}</span></div>`
+                            : `<img src="${msg.image}" class="max-h-60 w-auto rounded-lg mb-1.5 object-cover border border-white/10" alt="Shared media">`
+                    ) : '';
 
-                    return `
-                        <div class="flex justify-end animate-msg">
-                            <div class="wa-tail-out bg-[#005c4b] text-[#e9edef] rounded-lg rounded-tr-none px-3.5 py-2 max-w-[85%] sm:max-w-[75%] shadow-sm">
-                                ${imageHtml}
-                                ${textHtml}
-                                <div class="flex items-center justify-end gap-1 mt-1">
-                                    <span class="text-[10px] text-[#ffffff99]">${msg.time}</span>
-                                    <i data-lucide="check-check" class="w-3.5 h-3.5 text-[#53bdeb]"></i>
-                                </div>
+                    wrapper.innerHTML = `
+                        <div class="wa-tail-out bg-[#005c4b] text-[#e9edef] rounded-lg rounded-tr-none px-3 py-2 max-w-[85%] sm:max-w-[75%] shadow-sm">
+                            ${mediaHtml}
+                            ${msg.text ? `<p class="text-[14px] leading-relaxed whitespace-pre-wrap break-words">${escapeHtml(msg.text)}</p>` : ''}
+                            <div class="flex justify-end items-center gap-1 mt-1">
+                                <span class="text-[10px] text-[#aebac1]">${msg.time}</span>
+                                <i data-lucide="check-check" class="w-3.5 h-3.5 text-[#53bdeb]"></i>
                             </div>
                         </div>
                     `;
                 } else {
-                    return `
-                        <div class="flex justify-start animate-msg">
-                            <div class="wa-tail-in bg-[#202c33] text-[#e9edef] rounded-lg rounded-tl-none px-3.5 py-2.5 max-w-[90%] sm:max-w-[80%] shadow-sm">
-                                <div class="text-[11px] font-bold text-[#00a884] mb-1">Krishna</div>
-                                <p class="text-[14px] md:text-[15px] leading-relaxed whitespace-pre-wrap">${escapeHtml(msg.text)}</p>
-                                
-                                <!-- WhatsApp Voice Note / Action Controls + Timestamp -->
-                                <div class="mt-2.5 pt-2 border-t border-[#2a3942] flex items-center justify-between gap-3">
-                                    <div class="flex items-center gap-2">
-                                        <button 
-                                            onclick="triggerSpeakById(${msg.id})"
-                                            class="px-2.5 py-1 rounded-full transition-all flex items-center gap-1.5 ${
-                                                msg.isPlaying 
-                                                ? 'bg-[#00a884] text-[#111b21] font-bold animate-pulse' 
-                                                : 'bg-[#111b21] text-[#00a884] hover:bg-[#2a3942]'
-                                            }"
-                                            title="వాయిస్ వినండి">
-                                            <i data-lucide="${msg.isPlaying ? 'volume-2' : 'play'}" class="w-3.5 h-3.5"></i>
-                                            <span class="text-[10px] font-semibold">
-                                                ${msg.isPlaying ? "వినబడుతోంది..." : "విను"}
-                                            </span>
-                                        </button>
-
-                                        <button 
-                                            onclick="triggerCopyById(${msg.id})"
-                                            class="px-2.5 py-1 rounded-full bg-[#111b21] text-[#aebac1] hover:text-white hover:bg-[#2a3942] transition-all flex items-center gap-1"
-                                            title="కాపీ చేయి">
-                                            <i data-lucide="${msg.copied ? 'check' : 'copy'}" class="w-3 h-3 ${msg.copied ? 'text-[#00a884]' : ''}"></i>
-                                            <span class="text-[10px] font-medium">
-                                                ${msg.copied ? "కాపీ అయింది" : "కాపీ"}
-                                            </span>
-                                        </button>
-                                    </div>
-                                    <span class="text-[10px] text-[#8696a0] shrink-0">${msg.time}</span>
+                    const safeTextForAttr = encodeURIComponent(msg.text);
+                    wrapper.innerHTML = `
+                        <div class="wa-tail-in bg-[#202c33] text-[#e9edef] rounded-lg rounded-tl-none px-3.5 py-2.5 max-w-[88%] sm:max-w-[78%] shadow-sm">
+                            <p class="text-[14px] leading-relaxed whitespace-pre-wrap break-words">${escapeHtml(msg.text)}</p>
+                            
+                            <!-- Action Buttons & Timestamp Row -->
+                            <div class="mt-2.5 pt-2 border-t border-[#2a3942] flex items-center justify-between gap-2">
+                                <div class="flex items-center gap-1.5">
+                                    <button onclick="speakText(decodeURIComponent('${safeTextForAttr}'), ${msg.id})"
+                                        class="px-2.5 py-1 rounded-md text-[11px] font-semibold flex items-center gap-1 transition-all ${
+                                            msg.isPlaying 
+                                                ? 'bg-[#00a884] text-[#111b21] animate-pulse' 
+                                                : 'bg-[#111b21] hover:bg-[#2a3942] text-[#00a884]'
+                                        }">
+                                        <i data-lucide="volume-2" class="w-3.5 h-3.5"></i>
+                                        <span>${msg.isPlaying ? 'వినిపిస్తోంది...' : 'విను'}</span>
+                                    </button>
+                                    <button onclick="copyToClipboard(decodeURIComponent('${safeTextForAttr}'), ${msg.id})"
+                                        class="px-2.5 py-1 rounded-md text-[11px] font-semibold flex items-center gap-1 bg-[#111b21] hover:bg-[#2a3942] text-[#aebac1] hover:text-white transition-all">
+                                        <i data-lucide="${msg.copied ? 'check' : 'copy'}" class="w-3.5 h-3.5 ${msg.copied ? 'text-[#00a884]' : ''}"></i>
+                                        <span>${msg.copied ? 'కాపీ చేయబడింది' : 'కాపీ'}</span>
+                                    </button>
                                 </div>
+                                <span class="text-[10px] text-[#8696a0] shrink-0">${msg.time}</span>
                             </div>
                         </div>
                     `;
                 }
-            }).join('');
+
+                container.appendChild(wrapper);
+            });
 
             lucide.createIcons();
         }
 
-        function triggerSpeakById(id) {
-            const msg = messages.find(m => m.id === id);
-            if (msg) {
-                speakText(msg.text, msg.id);
-            }
-        }
-
-        function triggerCopyById(id) {
-            const msg = messages.find(m => m.id === id);
-            if (msg) {
-                copyToClipboard(msg.text, msg.id);
-            }
-        }
-
-        function escapeHtml(unsafe) {
-            return unsafe
-                 .replace(/&/g, "&amp;")
-                 .replace(/</g, "&lt;")
-                 .replace(/>/g, "&gt;")
-                 .replace(/"/g, "&quot;")
-                 .replace(/'/g, "&#039;");
-        }
-
-        // --- SEND MESSAGE HANDLER ---
+        // --- SEND MESSAGE TO GEMINI API ---
         async function handleSend() {
             initAudio();
+            if (isRecording) stopVoiceInput();
+            if (isLoading) return;
+
+            const inputEl = document.getElementById('userInput');
+            const currentInput = inputEl.value.trim();
+            const currentImg = selectedImageFile;
+
+            if (!currentInput && !currentImg) return;
+
             const apiKey = getApiKey();
             if (!apiKey) {
                 openApiKeyModal();
                 return;
             }
 
-            const inputEl = document.getElementById('userInput');
-            const textVal = inputEl.value.trim();
-
-            if (!textVal && !selectedImageFile) return;
-
+            // Immediately interrupt ongoing voice playback
             stopCurrentAudio();
 
-            const imageUrl = selectedImageFile ? URL.createObjectURL(selectedImageFile) : null;
-            const fileToProcess = selectedImageFile;
             const msgTime = getFormattedTime();
-
+            const isImageFile = currentImg ? currentImg.type.startsWith('image/') : false;
             const userMsg = {
                 id: Date.now(),
                 sender: 'user',
-                text: textVal,
-                image: imageUrl,
+                text: currentInput,
+                image: currentImg ? (isImageFile ? URL.createObjectURL(currentImg) : 'file') : null,
+                isFile: currentImg && !isImageFile,
+                fileName: currentImg ? currentImg.name : '',
                 time: msgTime
             };
 
             messages.push(userMsg);
-            inputEl.value = '';
-            autoResizeTextarea(inputEl);
-            clearImage();
-            isLoading = true;
-            updateSendButtonState();
             renderMessages();
+            scrollToBottom();
 
-            // Update Contact Status to "typing..."
+            // Update sidebar preview
+            document.getElementById('sidebarLastPreview').textContent = currentInput || `📎 ${currentImg.name}`;
+            document.getElementById('sidebarLastTime').textContent = msgTime;
+
+            // Clear composer
+            inputEl.value = '';
+            inputEl.style.height = 'auto';
+            clearImage();
+
+            isLoading = true;
             setContactStatus('టైప్ చేస్తున్నారు... (typing...)');
-            document.getElementById('sidebarLastPreview').textContent = 'టైప్ చేస్తున్నారు...';
             document.getElementById('loadingIndicator').classList.remove('hidden');
             scrollToBottom();
 
             try {
-                let parts = [{ text: textVal || "కృష్ణా, ఈ చిత్రాన్ని చూసి నాకు సన్మార్గం చూపించు." }];
-                
-                if (fileToProcess) {
+                const userName = getUserName() || 'మానవా';
+                let parts = [{ text: currentInput || `కృష్ణా, ${userName} పంపిన ఈ చిత్రం / ఫైల్ ఆధారంగా నాకు దైవిక మార్గదర్శకత్వం అందించు.` }];
+
+                if (currentImg) {
                     const base64Data = await new Promise((resolve, reject) => {
                         const reader = new FileReader();
                         reader.onload = () => resolve(reader.result.split(',')[1]);
                         reader.onerror = reject;
-                        reader.readAsDataURL(fileToProcess);
+                        reader.readAsDataURL(currentImg);
                     });
                     parts.push({
                         inlineData: {
-                            mimeType: fileToProcess.type,
+                            mimeType: currentImg.type || 'image/jpeg',
                             data: base64Data
                         }
                     });
@@ -873,7 +1048,7 @@
 
                 const payload = {
                     contents: [{ role: "user", parts: parts }],
-                    systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] }
+                    systemInstruction: { parts: [{ text: getSystemPrompt() }] }
                 };
 
                 const data = await fetchWithRetry(
@@ -885,7 +1060,7 @@
                     }
                 );
 
-                const aiText = data?.candidates?.[0]?.content?.parts?.[0]?.text || "క్షమించు మానవా, మళ్ళీ ప్రయత్నించు.";
+                const aiText = data?.candidates?.[0]?.content?.parts?.[0]?.text || `క్షమించు ${userName}, మళ్ళీ ప్రయత్నించు.`;
                 const newMsgId = Date.now() + 1;
                 const replyTime = getFormattedTime();
                 currentMessageId = newMsgId;
