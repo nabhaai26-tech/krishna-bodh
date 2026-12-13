@@ -335,11 +335,12 @@
                     <!-- WhatsApp Circular Mic / Send Action Button -->
                     <button 
                         id="actionCircleBtn"
-                        onclick="handleCircleAction()"
+                        type="button"
+                        onclick="handleCircleAction(event)"
                         title="మాట్లాడండి లేదా పంపండి"
-                        class="w-11 h-11 rounded-full bg-[#00a884] hover:bg-[#06cf9c] text-[#111b21] flex items-center justify-center shrink-0 shadow-md transition-all active:scale-95"
+                        class="w-11 h-11 rounded-full bg-[#00a884] hover:bg-[#06cf9c] text-[#111b21] flex items-center justify-center shrink-0 shadow-md transition-all active:scale-95 select-none touch-manipulation"
                     >
-                        <i id="circleBtnIcon" data-lucide="mic" class="w-5 h-5"></i>
+                        <i id="circleBtnIcon" data-lucide="mic" class="w-5 h-5 pointer-events-none"></i>
                     </button>
                 </div>
             </div>
@@ -714,7 +715,11 @@
         }
 
         // --- WHATSAPP DYNAMIC MIC / SEND BUTTON HANDLER ---
-        function handleCircleAction() {
+        function handleCircleAction(e) {
+            if (e) {
+                e.preventDefault();
+                e.stopPropagation();
+            }
             if (isRecording) {
                 stopVoiceInput();
                 return;
@@ -729,57 +734,76 @@
 
         function startVoiceInput() {
             initAudio();
+            if (isRecording) {
+                stopVoiceInput();
+                return;
+            }
+
             const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
             if (!SpeechRecognition) return;
 
-            recognitionInstance = new SpeechRecognition();
-            recognitionInstance.lang = 'te-IN';
-            recognitionInstance.continuous = true;
-            recognitionInstance.interimResults = true;
-            recordedTranscriptBuffer = '';
+            try {
+                if (recognitionInstance) {
+                    try { recognitionInstance.abort(); } catch (_) {}
+                    recognitionInstance = null;
+                }
 
-            const inputEl = document.getElementById('userInput');
-            const wavesEl = document.getElementById('recordingWaves');
-            const btn = document.getElementById('actionCircleBtn');
+                recognitionInstance = new SpeechRecognition();
+                recognitionInstance.lang = 'te-IN';
+                recognitionInstance.continuous = false;
+                recognitionInstance.interimResults = true;
+                recordedTranscriptBuffer = '';
 
-            // Keep green theme (no red color), show animated waves in text bar
-            isRecording = true;
-            inputEl.classList.add('hidden');
-            wavesEl.classList.remove('hidden');
-            btn.innerHTML = `<i data-lucide="square" class="w-4 h-4 fill-current"></i>`;
-            lucide.createIcons();
+                const inputEl = document.getElementById('userInput');
+                const wavesEl = document.getElementById('recordingWaves');
+                const btn = document.getElementById('actionCircleBtn');
 
-            recognitionInstance.onresult = (event) => {
-                let finalChunk = '';
-                let interimChunk = '';
-                for (let i = event.resultIndex; i < event.results.length; ++i) {
-                    if (event.results[i].isFinal) {
-                        finalChunk += event.results[i][0].transcript;
-                    } else {
-                        interimChunk += event.results[i][0].transcript;
+                // Keep green theme (no red color), show animated waves in text bar
+                isRecording = true;
+                inputEl.classList.add('hidden');
+                wavesEl.classList.remove('hidden');
+                btn.innerHTML = `<i data-lucide="square" class="w-4 h-4 fill-current pointer-events-none"></i>`;
+                lucide.createIcons();
+
+                recognitionInstance.onresult = (event) => {
+                    let latestFinal = '';
+                    let latestInterim = '';
+                    for (let i = 0; i < event.results.length; ++i) {
+                        const transcript = event.results[i][0].transcript || '';
+                        if (event.results[i].isFinal) {
+                            latestFinal += (latestFinal ? ' ' : '') + transcript.trim();
+                        } else {
+                            latestInterim += (latestInterim ? ' ' : '') + transcript.trim();
+                        }
                     }
-                }
-                if (finalChunk) {
-                    recordedTranscriptBuffer += (recordedTranscriptBuffer ? ' ' : '') + finalChunk.trim();
-                }
-            };
+                    recordedTranscriptBuffer = (latestFinal + ' ' + latestInterim).trim();
+                };
 
-            recognitionInstance.onend = () => {
+                recognitionInstance.onend = () => {
+                    if (isRecording) {
+                        finishVoiceRecordingUI();
+                    }
+                };
+
+                recognitionInstance.onerror = () => {
+                    if (isRecording) {
+                        finishVoiceRecordingUI();
+                    }
+                };
+
+                recognitionInstance.start();
+            } catch (_) {
                 finishVoiceRecordingUI();
-            };
-
-            recognitionInstance.onerror = () => {
-                finishVoiceRecordingUI();
-            };
-
-            recognitionInstance.start();
+            }
         }
 
         function stopVoiceInput() {
-            if (recognitionInstance && isRecording) {
-                recognitionInstance.stop();
-            } else {
-                finishVoiceRecordingUI();
+            const activeRec = recognitionInstance;
+            recognitionInstance = null;
+            finishVoiceRecordingUI();
+            if (activeRec) {
+                try { activeRec.stop(); } catch (_) {}
+                try { activeRec.abort(); } catch (_) {}
             }
         }
 
