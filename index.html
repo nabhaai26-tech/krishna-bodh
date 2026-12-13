@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="te">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Krishna Bodh</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Google Fonts: Noto Sans Telugu & Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&family=Noto+Sans+Telugu:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans Telugu', 'Inter', sans-serif;
+            background-color: #070b13;
+            color: #f3f4f6;
+        }
+        /* Custom Scrollbar Hiding */
+        .scrollbar-hide::-webkit-scrollbar {
+            display: none;
+        }
+        .scrollbar-hide {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        @keyframes fadeInSlideUp {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        .animate-msg {
+            animation: fadeInSlideUp 0.3s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="flex flex-col h-screen bg-[#070b13] text-gray-100 overflow-hidden selection:bg-blue-500/30" onclick="initAudio()">
+
+    <!-- HEADER: LOGO-FREE APP NAME, SETTINGS & RESET -->
+    <header class="sticky top-0 z-40 flex items-center justify-between px-6 py-4 bg-[#0c1221] border-b border-blue-500/10 shadow-md">
+        <div class="flex items-center gap-2">
+            <i data-lucide="sparkles" class="w-4 h-4 text-blue-400 animate-pulse"></i>
+            <h1 class="text-sm md:text-base font-bold text-white tracking-[0.2em] uppercase">
+                KRISHNA BODH
+            </h1>
+        </div>
+        <div class="flex items-center gap-1.5">
+            <button onclick="openApiKeyModal()" title="API కీ సెట్టింగ్స్" class="text-slate-400 hover:text-blue-400 transition-colors p-2 rounded-lg hover:bg-slate-800/50">
+                <i data-lucide="settings" class="w-4 h-4"></i>
+            </button>
+            <button onclick="resetChat()" title="కొత్త సంభాషణ" class="text-slate-400 hover:text-blue-400 transition-colors p-2 rounded-lg hover:bg-slate-800/50">
+                <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- CHAT CHANNELS & SPLASH SCREEN -->
+    <main id="chatContainer" class="flex-1 overflow-y-auto bg-[radial-gradient(circle_at_center,_#0f172a_0%,_#05080f_100%)] scrollbar-hide">
+        <div id="messagesList" class="max-w-2xl mx-auto px-4 py-6 space-y-8 pb-40">
+            
+            <!-- Welcome Screen (Rendered initially when messages array is empty) -->
+            <div id="welcomeScreen" class="flex flex-col items-center justify-center text-center pt-12 md:pt-16 space-y-6 animate-msg">
+                <div class="relative">
+                    <div class="absolute inset-0 bg-blue-500/20 blur-xl rounded-full"></div>
+                    <svg class="relative w-16 h-16 md:w-20 md:h-20 text-blue-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                    </svg>
+                </div>
+                <div class="space-y-1.5">
+                    <h2 class="text-lg md:text-xl font-bold text-slate-100">హలో మానవా</h2>
+                    <p class="text-xs md:text-sm text-slate-400">ఈరోజు నీకు నేను ఎలా సహాయపడగలను?</p>
+                </div>
+
+                <!-- Suggestion Cards -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3 w-full max-w-lg pt-4 px-2">
+                    <button 
+                        onclick="applySuggestion('కోపం ఎలా తగ్గించుకోవాలి?')"
+                        class="p-3.5 bg-[#111827] border border-blue-500/10 rounded-2xl text-left text-xs text-slate-300 hover:border-blue-500/30 hover:bg-[#1a2235] transition-all">
+                        <span class="font-semibold block text-blue-400 mb-1">🔥 కోపాన్ని జయించు</span>
+                        జీవితంలో కోపాన్ని ఎలా అదుపులో ఉంచుకోవాలి?
+                    </button>
+                    <button 
+                        onclick="applySuggestion('విద్యార్థులు తమ ఏకాగ్రతను ఎలా పెంచుకోవాలి?')"
+                        class="p-3.5 bg-[#111827] border border-blue-500/10 rounded-2xl text-left text-xs text-slate-300 hover:border-blue-500/30 hover:bg-[#1a2235] transition-all">
+                        <span class="font-semibold block text-blue-400 mb-1">🎯 ఏకాగ్రత & సాధన</span>
+                        ఏకాగ్రతను పెంచుకునేందుకు శాస్త్ర జ్ఞానం.
+                    </button>
+                </div>
+            </div>
+
+            <!-- Dynamic Messages will be injected here -->
+            <div id="dynamicMessages" class="space-y-8"></div>
+
+            <!-- Loading Spinner -->
+            <div id="loadingIndicator" class="hidden flex justify-center py-4">
+                <i data-lucide="refresh-cw" class="w-5 h-5 animate-spin text-blue-400/60"></i>
+            </div>
+
+            <div id="scrollAnchor"></div>
+        </div>
+    </main>
+
+    <!-- COMPACT & HIGHLY VISIBLE FLOATING INPUT CAPSULE -->
+    <div class="fixed bottom-0 left-0 right-0 p-3 md:p-6 bg-gradient-to-t from-[#05080f] via-[#05080f]/95 to-transparent z-30">
+        <div class="max-w-2xl mx-auto">
+            
+            <!-- Image Preview Container -->
+            <div id="imagePreviewContainer" class="hidden mb-3 ml-4 relative inline-block">
+                <img id="imagePreview" src="" class="h-16 w-16 object-cover rounded-xl border border-blue-400/30 shadow-md" alt="Selected">
+                <button onclick="clearImage()" class="absolute -top-2 -right-2 bg-red-600 text-white rounded-full p-1 border-2 border-[#0c1221] shadow-lg hover:bg-red-500">
+                    <i data-lucide="x" class="w-2.5 h-2.5"></i>
+                </button>
+            </div>
+
+            <!-- High Contrast Input Bar -->
+            <div class="relative flex items-end gap-2 bg-[#172135] border-2 border-blue-400/30 rounded-[2rem] p-2.5 pl-4 shadow-[0_12px_30px_rgba(0,0,0,0.55)] focus-within:border-blue-400 transition-all">
+                <label class="cursor-pointer p-2 text-slate-300 hover:text-blue-400 transition-colors" title="చిత్రాన్ని జతచేయండి">
+                    <i data-lucide="plus" class="w-5 h-5"></i>
+                    <input id="imageInput" type="file" accept="image/*" class="hidden" onchange="handleImageSelect(event)">
+                </label>
+
+                <textarea
+                    id="userInput"
+                    onfocus="initAudio()"
+                    oninput="autoResizeTextarea(this); updateSendButtonState();"
+                    onkeydown="handleKeyDown(event)"
+                    rows="1"
+                    placeholder="నీ సమస్య ఏమిటి?" 
+                    class="flex-1 bg-transparent border-none focus:ring-0 text-white placeholder-slate-400/80 resize-none py-2 text-[14px] md:text-[15px] max-h-32 scrollbar-hide outline-none"
+                ></textarea>
+
+                <div class="flex items-center gap-0.5 mb-0.5 pr-0.5">
+                    <button id="micBtn" onclick="startVoiceInput()" title="తెలుగులో మాట్లాడండి" class="p-2 text-slate-300 hover:text-blue-400 transition-colors">
+                        <i data-lucide="mic" class="w-5 h-5"></i>
+                    </button>
+                    <button 
+                        id="sendBtn"
+                        onclick="handleSend()"
+                        disabled
+                        class="p-2.5 rounded-full transition-all duration-300 text-slate-500 bg-slate-800/40 cursor-not-allowed opacity-30"
+                    >
+                        <i data-lucide="send" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Telugu Byline -->
+            <div class="text-center mt-3.5 opacity-40">
+                <p class="text-[10px] text-slate-300 font-bold tracking-[0.35em] uppercase">
+                    మోందం భరద్వాజ్ ద్వారా అందించబడింది
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- GEMINI API KEY MODAL -->
+    <div id="apiKeyModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+        <div class="bg-[#0c1221] border border-blue-500/30 rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-5 animate-msg">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="key" class="w-4 h-4 text-blue-400"></i>
+                    <h3 class="text-sm font-bold text-white tracking-wider uppercase">Gemini API Key</h3>
+                </div>
+                <button onclick="closeApiKeyModal()" class="text-slate-400 hover:text-white p-1 rounded-lg">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <div class="space-y-2">
+                <p class="text-xs text-slate-300 leading-relaxed">
+                    కృష్ణ బోధతో సంభాషించడానికి మీ Google Gemini API కీని క్రింద నమోదు చేయండి. ఇది మీ బ్రౌజర్ (localStorage) లో సురక్షితంగా నిల్వ చేయబడుతుంది.
+                </p>
+                <input 
+                    id="apiKeyInput" 
+                    type="password" 
+                    placeholder="AIzaSy..." 
+                    class="w-full bg-[#172135] border border-blue-400/30 rounded-xl px-4 py-3 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-blue-400"
+                />
+                <p id="apiKeyError" class="hidden text-xs text-red-400 font-medium">దయచేసి సరైన API కీని నమోదు చేయండి.</p>
+            </div>
+
+            <div class="flex items-center justify-end gap-2 pt-2">
+                <button onclick="closeApiKeyModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:text-white hover:bg-slate-800 transition-colors">
+                    రద్దు చేయి
+                </button>
+                <button onclick="saveApiKey()" class="px-5 py-2 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-500 text-white shadow-lg shadow-blue-500/20 transition-all">
+                    సేవ్ చేయి
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Initialize Lucide Icons
+        lucide.createIcons();
+
+        // State Configuration
+        let messages = [];
+        let selectedImageFile = null;
+        let isLoading = false;
+        let audioInitialized = false;
+        let currentAudio = null;
+        let currentMessageId = 0;
+
+        // Locked System Prompt with All Sacred Hindu Scriptures & Strict Telugu Script Rule
+        const SYSTEM_PROMPT = `
+        You are "Krishna". You guide "Manava" using the absolute original wisdom of all sacred Hindu scriptures including the 4 Vedas (Rigveda, Yajurveda, Samaveda, Atharvaveda), Upanishads, Valmiki Ramayana, Vyasa Mahabharata, Bhagavad Gita, and Mahapuranas (including Vishnu Purana, Siva Purana, Garuda Purana, and others).
+        
+        STRICT RULES:
+        1. Address the user directly as "మానవా" (Manava).
+        2. If the user's question relates to multiple texts, you MUST provide matching references and verses from ALL those applicable books at the same time.
+        3. Format the response beautifully using this exact Telugu layout:
+           - దైవిక మార్గదర్శకత్వం: (Give deep spiritual/psychological counsel in beautiful Telugu)
+           - పద్యం / శ్లోకం: (Provide the original Sanskrit Sloka or Telugu Padyam strictly in Telugu script)
+           - భావం: (Deep, emotional Telugu meaning of the verses)
+           - ఆధారం: (Citation strictly in Telugu script, naming the exact Veda, Upanishad, Purana, or Chapter/Verse of Gita/Itihasa).
+        4. NO LATIN/ENGLISH CHARACTERS: Everything must be in beautiful Telugu script. Do not write Sanskrit transliterations in English.
+        5. Audio: Keep responses impactful and concise for fast text-to-speech conversion.
+        `;
+
+        // --- API KEY MANAGEMENT (LOCALSTORAGE) ---
+        function getApiKey() {
+            return localStorage.getItem('gemini_api_key') || '';
+        }
+
+        function openApiKeyModal() {
+            const modal = document.getElementById('apiKeyModal');
+            const input = document.getElementById('apiKeyInput');
+            const err = document.getElementById('apiKeyError');
+            input.value = getApiKey();
+            err.classList.add('hidden');
+            modal.classList.remove('hidden');
+            lucide.createIcons();
+            input.focus();
+        }
+
+        function closeApiKeyModal() {
+            document.getElementById('apiKeyModal').classList.add('hidden');
+        }
+
+        function saveApiKey() {
+            const input = document.getElementById('apiKeyInput');
+            const err = document.getElementById('apiKeyError');
+            const val = input.value.trim();
+            if (!val) {
+                err.classList.remove('hidden');
+                return;
+            }
+            localStorage.setItem('gemini_api_key', val);
+            closeApiKeyModal();
+        }
+
+        // --- UTILITY: PCM to WAV Converter for Gemini TTS ---
+        function pcmToWav(pcmData, sampleRate = 24000) {
+            const numChannels = 1;
+            const bitsPerSample = 16;
+            const byteRate = (sampleRate * numChannels * bitsPerSample) / 8;
+            const blockAlign = (numChannels * bitsPerSample) / 8;
+            const dataSize = pcmData.byteLength;
+            const headerSize = 44;
+            const buffer = new ArrayBuffer(headerSize + dataSize);
+            const view = new DataView(buffer);
+
+            const writeString = (offset, string) => {
+                for (let i = 0; i < string.length; i++) {
+                    view.setUint8(offset + i, string.charCodeAt(i));
+                }
+            };
+
+            writeString(0, 'RIFF');
+            view.setUint32(4, 36 + dataSize, true);
+            writeString(8, 'WAVE');
+            writeString(12, 'fmt ');
+            view.setUint32(16, 16, true);
+            view.setUint16(20, 1, true);
+            view.setUint16(22, numChannels, true);
+            view.setUint32(24, sampleRate, true);
+            view.setUint32(28, byteRate, true);
+            view.setUint16(32, blockAlign, true);
+            view.setUint16(34, bitsPerSample, true);
+            writeString(36, 'data');
+            view.setUint32(40, dataSize, true);
+
+            const pcmBytes = new Uint8Array(pcmData);
+            const wavBytes = new Uint8Array(buffer, 44);
+            wavBytes.set(pcmBytes);
+            return buffer;
+        }
+
+        // --- MOBILE AUDIO UNLOCK ---
+        function initAudio() {
+            if (!audioInitialized) {
+                const silentAudio = new Audio();
+                silentAudio.play().catch(() => {});
+                audioInitialized = true;
+            }
+        }
+
+        // --- EXPONENTIAL BACKOFF FETCH ---
+        async function fetchWithRetry(url, options, maxRetries = 4) {
+            let delay = 1000;
+            for (let i = 0; i < maxRetries; i++) {
+                try {
+                    const response = await fetch(url, options);
+                    if (!response.ok) {
+                        const errText = await response.text();
+                        throw new Error(`HTTP ${response.status}: ${errText}`);
+                    }
+                    return await response.json();
+                } catch (err) {
+                    if (i === maxRetries - 1) throw err;
+                    await new Promise(res => setTimeout(res, delay));
+                    delay *= 2;
+                }
+            }
+        }
+
+        // --- TEXT TO SPEECH (MALE INDIAN TELUGU ACCENT) ---
+        async function speakText(text, messageId) {
+            const apiKey = getApiKey();
+            if (!apiKey) {
+                openApiKeyModal();
+                return;
+            }
+
+            try {
+                // Stop any existing audio immediately
+                stopCurrentAudio();
+                currentMessageId = messageId;
+
+                const cleanText = text.replace(/[\*\_#]/g, '');
+                const promptText = `గంభీరమైన మరియు స్పష్టమైన మగవారి భారతీయ తెలుగు స్వరంతో శాస్త్ర ఉపదేశం: ${cleanText}`;
+
+                const payload = {
+                    contents: [{ parts: [{ text: promptText }] }],
+                    generationConfig: {
+                        responseModalities: ["AUDIO"],
+                        speechConfig: {
+                            voiceConfig: {
+                                prebuiltVoiceConfig: {
+                                    voiceName: "Fenrir"
+                                }
+                            }
+                        }
+                    }
+                };
+
+                const data = await fetchWithRetry(
+                    `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${encodeURIComponent(apiKey)}`,
+                    {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    }
+                );
+
+                // Abort if a newer message was requested while fetching
+                if (currentMessageId !== messageId) return;
+
+                const part = data?.candidates?.[0]?.content?.parts?.[0];
+                const base64Audio = part?.inlineData?.data;
+                const mimeType = part?.inlineData?.mimeType;
+
+                if (base64Audio && currentMessageId === messageId) {
+                    const sampleRateMatch = mimeType ? mimeType.match(/rate=(\d+)/) : null;
+                    const sampleRate = sampleRateMatch ? parseInt(sampleRateMatch[1], 10) : 24000;
+
+                    const binaryString = atob(base64Audio);
+                    const bytes = new Uint8Array(binaryString.length);
+                    for (let i = 0; i < binaryString.length; i++) {
+                        bytes[i] = binaryString.charCodeAt(i);
+                    }
+
+                    const wavBuffer = pcmToWav(bytes.buffer, sampleRate);
+                    const blob = new Blob([wavBuffer], { type: 'audio/wav' });
+                    const audioUrl = URL.createObjectURL(blob);
+
+                    const audio = new Audio(audioUrl);
+                    currentAudio = audio;
+
+                    audio.onended = () => {
+                        updateMessagePlayState(messageId, false);
+                    };
+
+                    const playPromise = audio.play();
+                    if (playPromise !== undefined) {
+                        playPromise.then(() => {
+                            updateMessagePlayState(messageId, true);
+                        }).catch(() => {
+                            updateMessagePlayState(messageId, false);
+                        });
+                    }
+                }
+            } catch (error) {
+                updateMessagePlayState(messageId, false);
+            }
+        }
+
+        function stopCurrentAudio() {
+            if (currentAudio) {
+                currentAudio.pause();
+                currentAudio.currentTime = 0;
+                currentAudio = null;
+            }
+            messages.forEach(m => {
+                if (m.isPlaying) updateMessagePlayState(m.id, false);
+            });
+        }
+
+        function updateMessagePlayState(messageId, isPlaying) {
+            messages = messages.map(m => ({
+                ...m,
+                isPlaying: m.id === messageId ? isPlaying : false
+            }));
+            renderMessages();
+        }
+
+        // --- CLIPBOARD COPY ---
+        function copyToClipboard(text, messageId) {
+            const el = document.createElement('textarea');
+            el.value = text;
+            document.body.appendChild(el);
+            el.select();
+            document.execCommand('copy');
+            document.body.removeChild(el);
+
+            messages = messages.map(m => m.id === messageId ? { ...m, copied: true } : m);
+            renderMessages();
+
+            setTimeout(() => {
+                messages = messages.map(m => m.id === messageId ? { ...m, copied: false } : m);
+                renderMessages();
+            }, 2000);
+        }
+
+        // --- VOICE INPUT (SPEECH TO TEXT IN TELUGU) ---
+        function startVoiceInput() {
+            initAudio();
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRecognition) return;
+
+            const recognition = new SpeechRecognition();
+            recognition.lang = 'te-IN';
+            recognition.interimResults = false;
+
+            const micBtn = document.getElementById('micBtn');
+            micBtn.classList.add('text-red-500', 'animate-pulse');
+
+            recognition.onresult = (event) => {
+                const transcript = event.results[0][0].transcript;
+                const inputEl = document.getElementById('userInput');
+                inputEl.value = (inputEl.value ? inputEl.value + ' ' : '') + transcript;
+                autoResizeTextarea(inputEl);
+                updateSendButtonState();
+            };
+
+            recognition.onend = () => {
+                micBtn.classList.remove('text-red-500', 'animate-pulse');
+            };
+
+            recognition.start();
+        }
+
+        // --- UI HELPERS ---
+        function autoResizeTextarea(el) {
+            el.style.height = 'auto';
+            el.style.height = Math.min(el.scrollHeight, 128) + 'px';
+        }
+
+        function updateSendButtonState() {
+            const inputVal = document.getElementById('userInput').value.trim();
+            const sendBtn = document.getElementById('sendBtn');
+            if ((inputVal || selectedImageFile) && !isLoading) {
+                sendBtn.disabled = false;
+                sendBtn.className = "p-2.5 rounded-full transition-all duration-300 bg-blue-500 text-white hover:bg-blue-400 scale-100 shadow-lg shadow-blue-500/20 cursor-pointer";
+            } else {
+                sendBtn.disabled = true;
+                sendBtn.className = "p-2.5 rounded-full transition-all duration-300 text-slate-500 bg-slate-800/40 cursor-not-allowed opacity-30";
+            }
+        }
+
+        function handleKeyDown(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                handleSend();
+            }
+        }
+
+        function applySuggestion(text) {
+            initAudio();
+            const inputEl = document.getElementById('userInput');
+            inputEl.value = text;
+            autoResizeTextarea(inputEl);
+            updateSendButtonState();
+            handleSend();
+        }
+
+        function handleImageSelect(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            selectedImageFile = file;
+            const previewUrl = URL.createObjectURL(file);
+            document.getElementById('imagePreview').src = previewUrl;
+            document.getElementById('imagePreviewContainer').classList.remove('hidden');
+            updateSendButtonState();
+        }
+
+        function clearImage() {
+            selectedImageFile = null;
+            document.getElementById('imageInput').value = '';
+            document.getElementById('imagePreviewContainer').classList.add('hidden');
+            updateSendButtonState();
+        }
+
+        function resetChat() {
+            stopCurrentAudio();
+            messages = [];
+            clearImage();
+            const inputEl = document.getElementById('userInput');
+            inputEl.value = '';
+            autoResizeTextarea(inputEl);
+            updateSendButtonState();
+            renderMessages();
+        }
+
+        function scrollToBottom() {
+            const anchor = document.getElementById('scrollAnchor');
+            anchor.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // --- RENDER ENGINE ---
+        function renderMessages() {
+            const welcomeScreen = document.getElementById('welcomeScreen');
+            const dynamicContainer = document.getElementById('dynamicMessages');
+
+            if (messages.length === 0) {
+                welcomeScreen.classList.remove('hidden');
+                dynamicContainer.innerHTML = '';
+                return;
+            } else {
+                welcomeScreen.classList.add('hidden');
+            }
+
+            dynamicContainer.innerHTML = messages.map(msg => {
+                const isUser = msg.sender === 'user';
+                const alignment = isUser ? 'items-end' : 'items-start';
+                const textAlign = isUser ? 'text-right' : 'text-left';
+                const labelColor = isUser ? 'text-gray-400' : 'text-blue-400';
+                const labelText = isUser ? 'మానవ' : 'కృష్ణ';
+
+                const imageHtml = msg.image 
+                    ? `<img src="${msg.image}" class="max-w-xs rounded-xl border border-blue-500/20 shadow-xl mb-3 ml-auto" alt="Context">` 
+                    : '';
+
+                const actionBarHtml = !isUser ? `
+                    <div class="mt-3 flex items-center gap-2 border-t border-slate-800/60 pt-2.5">
+                        <button 
+                            onclick="triggerSpeakById(${msg.id})"
+                            class="p-1.5 rounded-lg border transition-all duration-300 flex items-center gap-1 ${
+                                msg.isPlaying 
+                                ? 'bg-blue-600/80 border-blue-500 text-white animate-pulse' 
+                                : 'bg-[#1e293b]/80 border-slate-700/80 text-slate-300 hover:text-white hover:bg-slate-700'
+                            }"
+                            title="విను">
+                            <i data-lucide="volume-2" class="w-3 h-3"></i>
+                            <span class="text-[9px] font-bold uppercase tracking-wider">
+                                ${msg.isPlaying ? "వినిపిస్తోంది" : "విను"}
+                            </span>
+                        </button>
+
+                        <button 
+                            onclick="triggerCopyById(${msg.id})"
+                            class="p-1.5 rounded-lg border bg-[#1e293b]/80 border-slate-700/80 text-slate-300 hover:text-white hover:bg-slate-700 transition-all duration-300 flex items-center gap-1"
+                            title="కాపీ చేయి">
+                            <i data-lucide="${msg.copied ? 'check' : 'copy'}" class="w-3 h-3 ${msg.copied ? 'text-green-400' : ''}"></i>
+                            <span class="text-[9px] font-bold uppercase tracking-wider">
+                                ${msg.copied ? "కాపీ చేయబడింది" : "కాపీ"}
+                            </span>
+                        </button>
+                    </div>
+                ` : '';
+
+                return `
+                    <div class="animate-msg">
+                        <div class="flex flex-col ${alignment}">
+                            <span class="text-[11px] font-bold uppercase tracking-[0.3em] mb-1.5 ${labelColor}">
+                                ${labelText}
+                            </span>
+                            <div class="max-w-[95%] ${textAlign}">
+                                ${imageHtml}
+                                <div class="text-[14px] md:text-[15px] leading-relaxed py-0.5 text-slate-200">
+                                    <p class="whitespace-pre-wrap">${escapeHtml(msg.text)}</p>
+                                    ${actionBarHtml}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            lucide.createIcons();
+        }
+
+        function triggerSpeakById(id) {
+            const msg = messages.find(m => m.id === id);
+            if (msg) {
+                speakText(msg.text, msg.id);
+            }
+        }
+
+        function triggerCopyById(id) {
+            const msg = messages.find(m => m.id === id);
+            if (msg) {
+                copyToClipboard(msg.text, msg.id);
+            }
+        }
+
+        function escapeHtml(unsafe) {
+            return unsafe
+                 .replace(/&/g, "&amp;")
+                 .replace(/</g, "&lt;")
+                 .replace(/>/g, "&gt;")
+                 .replace(/"/g, "&quot;")
+                 .replace(/'/g, "&#039;");
+        }
+
+        // --- SEND MESSAGE HANDLER ---
+        async function handleSend() {
+            initAudio();
+            const apiKey = getApiKey();
+            if (!apiKey) {
+                openApiKeyModal();
+                return;
+            }
+
+            const inputEl = document.getElementById('userInput');
+            const textVal = inputEl.value.trim();
+
+            if (!textVal && !selectedImageFile) return;
+
+            // Immediate Audio Interruption
+            stopCurrentAudio();
+
+            const imageUrl = selectedImageFile ? URL.createObjectURL(selectedImageFile) : null;
+            const fileToProcess = selectedImageFile;
+
+            const userMsg = {
+                id: Date.now(),
+                sender: 'user',
+                text: textVal,
+                image: imageUrl
+            };
+
+            messages.push(userMsg);
+            inputEl.value = '';
+            autoResizeTextarea(inputEl);
+            clearImage();
+            isLoading = true;
+            updateSendButtonState();
+            renderMessages();
+            document.getElementById('loadingIndicator').classList.remove('hidden');
+            scrollToBottom();
+
+            try {
+                let parts = [{ text: textVal || "కృష్ణా, నన్ను సన్మార్గంలో నడిపించు." }];
+                
+                if (fileToProcess) {
+                    const base64Data = await new Promise((resolve, reject) => {
+                        const reader = new FileReader();
+                        reader.onload = () => resolve(reader.result.split(',')[1]);
+                        reader.onerror = reject;
+                        reader.readAsDataURL(fileToProcess);
+                    });
+                    parts.push({
+                        inlineData: {
+                            mimeType: fileToProcess.type,
+                            data: base64Data
+                        }
+                    });
+                }
+
+                const payload = {
+                    contents: [{ role: "user", parts: parts }],
+                    systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] }
+                };
+
+                const data = await fetchWithRetry(
+                    `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
+                    {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    }
+                );
+
+                const aiText = data?.candidates?.[0]?.content?.parts?.[0]?.text || "క్షమించు మానవా, మళ్ళీ ప్రయత్నించు.";
+                const newMsgId = Date.now() + 1;
+                currentMessageId = newMsgId;
+
+                const aiMsg = {
+                    id: newMsgId,
+                    sender: 'ai',
+                    text: aiText,
+                    isPlaying: false,
+                    copied: false
+                };
+
+                messages.push(aiMsg);
+                renderMessages();
+                scrollToBottom();
+
+                // Auto-speak immediately
+                speakText(aiText, newMsgId);
+
+            } catch (error) {
+                messages.push({
+                    id: Date.now() + 1,
+                    sender: 'ai',
+                    text: "దైవిక సంకేతం అందడంలో అంతరాయం కలిగింది. దయచేసి మీ API కీని తనిఖీ చేసి మళ్ళీ ప్రయత్నించండి.",
+                    isPlaying: false,
+                    copied: false
+                });
+                renderMessages();
+                scrollToBottom();
+            } finally {
+                isLoading = false;
+                document.getElementById('loadingIndicator').classList.add('hidden');
+                updateSendButtonState();
+            }
+        }
+    </script>
+</body>
+</html>
